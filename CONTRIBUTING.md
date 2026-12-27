@@ -19,7 +19,9 @@ For anything larger than a small fix, open an [issue](https://github.com/madrizt
 
 ## Translations
 
-The interface is in Indonesian and English. If you add or change interface text, update both languages so they stay in step.
+The interface is in English, Indonesian, Persian, Turkish, Azerbaijani, and Russian. English text is the key, and each key lists its translations in the order `id, fa, tr, az, ru`. Update `TR` in `ui/index.html` and `setup/ui.html`, and the menu text in `src/tray.rs`.
+
+Corrections from native speakers are very welcome.
 
 ## Security
 
