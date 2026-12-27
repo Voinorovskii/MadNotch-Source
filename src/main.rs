@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 mod media;
 mod tray;
+mod update;
 
 use serde_json::Value;
 use std::borrow::Cow;
@@ -23,6 +24,7 @@ pub enum Msg {
     Ipc(String),
     Js(String),
     Tray(u32),
+    Update(std::path::PathBuf, String),
 }
 
 const RUN: windows::core::PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
@@ -92,11 +94,24 @@ fn reveal(hwnd: HWND, on: bool) {
 }
 
 fn main() {
+    // --retry=N: dibuka lagi setelah update atau setelah WebView2 gagal, jadi tunggu instance lama selesai.
+    let retry = std::env::args().find_map(|a| a.strip_prefix("--retry=")?.parse::<u32>().ok());
     // Satu instance saja.
-    let _mutex = unsafe { CreateMutexW(None, true, &HSTRING::from(format!("{ID}.SingleInstance"))) };
-    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
-        return;
-    }
+    let mut waits = if retry.is_some() { 50 } else { 0 };
+    let _mutex = loop {
+        let m = unsafe { CreateMutexW(None, true, &HSTRING::from(format!("{ID}.SingleInstance"))) };
+        if unsafe { GetLastError() } != ERROR_ALREADY_EXISTS {
+            break m;
+        }
+        if waits == 0 {
+            return;
+        }
+        waits -= 1;
+        if let Ok(h) = m {
+            let _ = unsafe { windows::Win32::Foundation::CloseHandle(h) };
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    };
 
     let event_loop = EventLoopBuilder::<Msg>::with_user_event().build();
     let window = WindowBuilder::new()
@@ -126,14 +141,16 @@ fn main() {
         .map(std::path::PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
         .join(ID);
+    update::start(event_loop.create_proxy(), data.join("update"));
+    let mut pending = None;
     let mut ctx = WebContext::new(Some(data));
     let proxy = event_loop.create_proxy();
     let builder = WebViewBuilder::new_with_web_context(&mut ctx);
     #[cfg(feature = "devport")]
     let builder = builder.with_additional_browser_args("--remote-debugging-port=9333 --autoplay-policy=no-user-gesture-required");
-    let webview = builder
+    let built = builder
         .with_transparent(true)
-        .with_initialization_script(&format!("window.AUTO={};window.LANG0='{}'", autostart(), tray::LANGS[language()]))
+        .with_initialization_script(&format!("window.AUTO={};window.VER='{}';window.LANG0='{}'", autostart(), env!("CARGO_PKG_VERSION"), tray::LANGS[language()]))
         .with_https_scheme(true)
         .with_custom_protocol("madnotch".into(), move |_, req| {
             let (mime, body): (&str, Vec<u8>) = if req.uri().path().starts_with("/art") {
@@ -155,8 +172,23 @@ fn main() {
             let _ = proxy.send_event(Msg::Ipc(r.into_body()));
         })
         .with_url("madnotch://localhost/")
-        .build(&window)
-        .expect("WebView2 is not available");
+        .build(&window);
+    let webview = match built {
+        Ok(w) => w,
+        // Proses WebView2 sebelumnya bisa masih menutup dan mengunci folder data.
+        Err(e) => {
+            let n = retry.unwrap_or(0);
+            tray::remove();
+            if n >= 10 {
+                panic!("WebView2 is not available: {e:?}");
+            }
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            if let Ok(exe) = std::env::current_exe() {
+                let _ = std::process::Command::new(exe).arg(format!("--retry={}", n + 1)).spawn();
+            }
+            return;
+        }
+    };
 
     event_loop.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
@@ -186,6 +218,11 @@ fn main() {
                     _ => {}
                 }
             }
+            // UI yang menentukan saatnya: tidak saat panel dibuka, alarm bunyi, atau file lagu diputar.
+            Event::UserEvent(Msg::Update(exe, tag)) => {
+                pending = Some((exe, tag));
+                let _ = webview.evaluate_script("window.updateReady&&updateReady()");
+            }
             Event::UserEvent(Msg::Js(s)) => {
                 let _ = webview.evaluate_script(&s);
             }
@@ -208,6 +245,12 @@ fn main() {
                     "auto" => set_autostart(v["on"].as_bool().unwrap_or(false)),
                     "lang" => set_language(v["v"].as_str().unwrap_or("en")),
                     "vol" => volume(n("t") as i32),
+                    "updates" => update::ENABLED.store(v["on"].as_bool().unwrap_or(false), Relaxed),
+                    "update" => {
+                        if let Some((exe, tag)) = pending.take() {
+                            update::install(&exe, &tag);
+                        }
+                    }
                     "show" => reveal(hwnd, true),
                     "quit" => {
                         tray::remove();

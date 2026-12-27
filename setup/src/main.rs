@@ -1,4 +1,4 @@
-//! Installer per pengguna, tanpa hak admin.  /S = senyap, /uninstall = hapus.
+//! Installer per pengguna, tanpa hak admin.  /S = senyap, /update = senyap dari auto update, /uninstall = hapus.
 #![windows_subsystem = "windows"]
 use std::{env, fs, os::windows::process::CommandExt, path::{Path, PathBuf}, process::Command, thread, time::Duration};
 use windows::core::{w, Interface, Result, HSTRING, PCWSTR};
@@ -87,14 +87,35 @@ fn reg(key: PCWSTR, name: PCWSTR, v: &str) {
     }
 }
 
+/// File exe bisa masih terkunci sesaat setelah aplikasinya ditutup.
+fn swap(from: &Path, to: &Path) -> std::io::Result<()> {
+    let mut left = 20;
+    loop {
+        match fs::rename(from, to) {
+            Err(_) if left > 0 => left -= 1,
+            r => return r,
+        }
+        thread::sleep(Duration::from_millis(150));
+    }
+}
+
 fn install(dir: &Path, desktop: bool, auto: bool, prog: Progress) -> std::io::Result<PathBuf> {
-    prog(10, "Closing MadNotch");
-    close_app();
-    prog(35, "Copying the app");
+    prog(10, "Copying the app");
     fs::create_dir_all(dir)?;
     let (exe, un) = (dir.join("MadNotch.exe"), dir.join("Uninstall.exe"));
-    fs::write(&exe, APP)?;
-    fs::copy(env::current_exe()?, &un)?;
+    let (exe_new, un_new) = (dir.join("MadNotch.new"), dir.join("Uninstall.new"));
+    // Tulis lengkap dulu baru ditukar, supaya versi lama tetap utuh bila disk penuh.
+    let copied = fs::write(&exe_new, APP).and_then(|_| fs::copy(env::current_exe()?, &un_new)).and_then(|_| {
+        prog(35, "Closing MadNotch");
+        close_app();
+        swap(&exe_new, &exe)?;
+        swap(&un_new, &un)
+    });
+    if let Err(e) = copied {
+        let _ = fs::remove_file(&exe_new);
+        let _ = fs::remove_file(&un_new);
+        return Err(e);
+    }
     prog(65, "Creating shortcuts");
     // links(): Start Menu lalu Desktop.
     for l in links().iter().take(if desktop { 2 } else { 1 }) {
@@ -181,7 +202,14 @@ fn main() {
         remove_self(&dir);
         r
     } else {
-        install(&dir, true, autostart(), &|_, _| {}).is_ok()
+        // Pembaruan mempertahankan pilihan lama: shortcut Desktop yang sudah dihapus tidak dibuat lagi.
+        let update = has("/update");
+        let desktop = !update || links().get(1).is_some_and(|l| l.exists());
+        let ok = install(&dir, desktop, autostart(), &|_, _| {}).is_ok();
+        if update {
+            let _ = Command::new(dir.join("MadNotch.exe")).arg("--retry=0").current_dir(&dir).spawn();
+        }
+        ok
     };
     std::process::exit(!ok as i32);
 }

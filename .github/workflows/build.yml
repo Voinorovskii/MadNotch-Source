@@ -1,10 +1,13 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - run: cargo test --release -p madnotch
       - run: ./build.ps1
         shell: pwsh
       - uses: actions/upload-artifact@v4
