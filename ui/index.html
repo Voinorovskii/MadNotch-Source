@@ -22,6 +22,16 @@ svg{width:18px;height:18px;fill:currentColor;display:block}
 .eq{display:flex;gap:2px;align-items:center;height:16px}.eq i{width:3px;height:4px;border-radius:2px;background:#fff}
 .play .eq i{height:16px;animation:e .8s ease-in-out infinite alternate}.eq i:nth-child(2){animation-delay:-.5s!important}.eq i:nth-child(3){animation-delay:-.2s!important}.eq i:nth-child(4){animation-delay:-.65s!important}
 @keyframes e{from{transform:scaleY(.22)}to{transform:scaleY(1)}}
+.idle #c .art,.idle #c .eq{display:none}
+.idle #c{padding:0 12px}.idle #cc{margin-left:auto}
+.idle #ct{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.idle #ct .el{position:relative;display:inline-block;justify-self:center;font:600 12.5px/30px Bahnschrift,"Segoe UI Variable Display","Segoe UI",sans-serif;height:30px;padding:0 2px;letter-spacing:.16em;text-indent:.08em;text-transform:uppercase}
+.idle #ct .el .l{display:inline-block;animation:lb 6s ease-in-out infinite;animation-delay:calc(var(--i)*.08s)}
+#pet{position:absolute;top:0;left:calc(50% - 50px);width:12px;height:10px;display:none;pointer-events:none;opacity:0}
+.idle #pet{display:block;animation:pw 6s ease-in-out infinite}
+#pet svg{width:100%;height:100%;display:block;overflow:visible;fill:#fff}
+@keyframes pw{0%,15%{transform:translate(0,1px) rotate(14deg);opacity:0}18%{opacity:1}27%{transform:translate(44px,-1px) rotate(-8deg)}39%{transform:translate(96px,0) rotate(8deg);opacity:1}42%,100%{transform:translate(96px,0) rotate(8deg);opacity:0}}
+@keyframes lb{0%,15%,29%,100%{transform:translateY(0)}21%{transform:translateY(-3px)}}
 #x{position:absolute;top:0;left:50%;width:460px;height:172px;margin-left:-230px;padding:7px 12px 11px;display:flex;flex-direction:column;gap:8px;font-size:12px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;z-index:1}
 .o #x{opacity:1;visibility:visible;transition:opacity .3s .12s}
 nav{display:flex;gap:2px;align-items:center}
@@ -66,7 +76,7 @@ input[type=checkbox]{appearance:none;width:28px;height:16px;border-radius:8px;ba
 select{font:inherit;color:#fff;background:#0006;border:0;border-radius:8px;padding:3px 6px;color-scheme:dark;cursor:pointer}
 .still *{animation:none!important;transition:none!important}
 </style></head><body><div id="z"><div id="n">
-<div id="c"><div class="art"></div><div id="ct" dir="auto" class="sl"></div><div class="eq"><i></i><i></i><i></i><i></i></div><span id="cw"></span><b id="cc"></b></div>
+<div id="c"><div class="art"></div><div id="ct" dir="auto" class="sl"></div><span id="pet" aria-hidden="true"><svg viewBox="0 0 24 20"><defs><linearGradient id="tg" x1="1" x2="0"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="0" y="11.2" width="7" height="1.6" rx=".8" fill="url(#tg)"/><path d="M8 7 4 3.5c-.6 2.3-.4 4.5.4 5.4L8 10z"/><path d="M8 17l-4 3.5c-.6-2.3-.4-4.5.4-5.4L8 14z"/><path d="M22 12 14 7H8v10h6z"/><circle cx="12" cy="12" r="1.6" fill="#14141a"/></svg></span><div class="eq"><i></i><i></i><i></i><i></i></div><span id="cw"></span><b id="cc"></b></div>
 <div id="x"><nav><button data-p="play">Player</button><button data-p="lyr">Lyrics</button><button data-p="alm">Alarm</button><button data-p="wea">Weather</button><button data-p="set">Customize</button><span id="nx"></span></nav>
 <div class="p" id="play"><div class="art"></div><div id="m"><h1 class="el" id="mt" dir="auto"></h1><div class="el" id="ma" dir="auto"></div><div class="sl" id="ml" dir="auto"></div><div id="bar"><div><i></i></div></div><div class="tm"><span id="t1"></span><span id="t2"></span></div>
 <div class="ct"><button id="sf" class="md" title="Shuffle" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z"/></svg></button><button id="pv" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button><button id="pp" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path/></svg></button><button id="nt" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z"/></svg></button><button id="rp" class="md" aria-label="Repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button><button id="op" title="Open audio files" aria-label="Open audio files"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 2h9v12H3zm8 5v6l5-3z" fill-rule="evenodd"/></svg></button><input id="fi" type="file" multiple hidden></div></div>
@@ -86,7 +96,7 @@ select{font:inherit;color:#fff;background:#0006;border:0;border-radius:8px;paddi
 </div></div><audio id="au"></audio><script>
 const $=i=>document.getElementById(i),A=s=>[...document.querySelectorAll(s)],T=(i,t)=>{const e=$(i);if(e.textContent!==t)e.textContent=t};
 /* teks lama naik keluar, teks baru masuk dari bawah */
-function slide(i,t){const e=$(i);if(e.dataset.v===t)return;const first=e.dataset.v===undefined;e.dataset.v=t;while(e.children.length>1)e.firstChild.remove();const o=e.lastElementChild,n=document.createElement('span');n.className='el';n.textContent=t;e.append(n);if(first||!S.an){o?.remove();return}
+function slide(i,t){const e=$(i);if(e.dataset.v===t)return;const first=e.dataset.v===undefined;e.dataset.v=t;while(e.children.length>1)e.firstChild.remove();const o=e.lastElementChild,n=document.createElement('span');if(i==='ct'&&t==='MadNotch'){n.className='el';[...t].forEach((c,j)=>{const s=document.createElement('span');s.className='l';s.style.setProperty('--i',j);s.textContent=c;n.append(s)})}else{n.className='el';n.textContent=t}e.append(n);if(first||!S.an){o?.remove();return}
 const k={duration:420,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'};n.animate([{transform:'translateY(100%)',opacity:0},{transform:'none',opacity:1}],k);if(o)o.animate([{transform:'none',opacity:1},{transform:'translateY(-100%)',opacity:0}],k).onfinish=()=>o.remove()}
 const send=o=>window.ipc&&ipc.postMessage(JSON.stringify(o)),load=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},save=(k,v)=>localStorage[k]=JSON.stringify(v);
 const D={c:0,op:72,r:26,k:100,w:300,x:0,ly:true,we:true,se:false,ho:true,an:true,up:true,au:false,city:''},C=['16 16 20','18 32 64','52 28 92','12 66 52','104 24 40','74 78 88'];
@@ -145,7 +155,7 @@ window.onNative=(m,i)=>{N=m&&{...m,at:performance.now()};inside=i;if(i)pin=0;els
 const mm=s=>s>=0&&isFinite(s)?`${s/60|0}:${String(s%60|0).padStart(2,0)}`:'0:00';
 let artNow=null;
 function draw(){M=cur();const k=M?M.title+'\n'+M.artist:'';if(k!==Lk){Lk=k;L=[];li=-1;lyrics(M,k)}
-const line=lyric();document.body.classList.toggle('play',!!M?.play);
+const line=lyric();document.body.classList.toggle('play',!!M?.play);document.body.classList.toggle('idle',!M?.play);
 T('mt',M?M.title:t_('Nothing playing'));T('ma',M?(M.artist||t_('Unknown artist')):t_('Play a song or open a file'));slide('ml',line||'');slide('ct',M?((S.ly&&M.play&&line)||M.title+(M.artist?' · '+M.artist:'')):'MadNotch');
 $('bar').querySelector('i').style.width=(M?.dur?M.pos/M.dur*100:0)+'%';T('t1',mm(M?.pos));T('t2',mm(M?.dur));
 $('pp').querySelector('path').setAttribute('d',M?.play?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 4.5v15l12.5-7.5z');
