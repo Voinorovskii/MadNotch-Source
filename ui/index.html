@@ -25,8 +25,8 @@ svg{width:18px;height:18px;fill:currentColor;display:block}
 .idle #c .art,.idle #c .eq{display:none}
 .idle #c{padding:0 12px}.idle #cc{margin-left:auto}
 .idle #ct{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
-.idle #ct .el{position:relative;display:inline-block;justify-self:center;font:600 12.5px/30px Bahnschrift,"Segoe UI Variable Display","Segoe UI",sans-serif;height:30px;padding:0 2px;letter-spacing:.16em;text-indent:.08em;text-transform:uppercase}
-.idle #ct .el .l{display:inline-block;animation:lb 6s ease-in-out infinite;animation-delay:calc(var(--i)*.08s)}
+.idle #ct .el:not(.out){position:relative;display:inline-block;justify-self:center;font:600 12.5px/30px Bahnschrift,"Segoe UI Variable Display","Segoe UI",sans-serif;height:30px;padding:0 2px;letter-spacing:.16em;text-indent:.08em;text-transform:uppercase}
+.idle #ct .el:not(.out) .l{display:inline-block;animation:lb 6s ease-in-out infinite;animation-delay:calc(var(--i)*.08s)}
 #pet{position:absolute;top:0;left:calc(50% - 50px);width:12px;height:10px;display:none;pointer-events:none;opacity:0}
 .idle #pet{display:block;animation:pw 6s ease-in-out infinite}
 #pet svg{width:100%;height:100%;display:block;overflow:visible;fill:#fff}
@@ -97,7 +97,7 @@ select{font:inherit;color:#fff;background:#0006;border:0;border-radius:8px;paddi
 const $=i=>document.getElementById(i),A=s=>[...document.querySelectorAll(s)],T=(i,t)=>{const e=$(i);if(e.textContent!==t)e.textContent=t};
 /* teks lama naik keluar, teks baru masuk dari bawah */
 function slide(i,t){const e=$(i);if(e.dataset.v===t)return;const first=e.dataset.v===undefined;e.dataset.v=t;while(e.children.length>1)e.firstChild.remove();const o=e.lastElementChild,n=document.createElement('span');if(i==='ct'&&t==='MadNotch'){n.className='el';[...t].forEach((c,j)=>{const s=document.createElement('span');s.className='l';s.style.setProperty('--i',j);s.textContent=c;n.append(s)})}else{n.className='el';n.textContent=t}e.append(n);if(first||!S.an){o?.remove();return}
-const k={duration:420,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'};n.animate([{transform:'translateY(100%)',opacity:0},{transform:'none',opacity:1}],k);if(o)o.animate([{transform:'none',opacity:1},{transform:'translateY(-100%)',opacity:0}],k).onfinish=()=>o.remove()}
+const k={duration:420,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'};n.animate([{transform:'translateY(100%)',opacity:0},{transform:'none',opacity:1}],k);if(o){o.classList.add('out');o.animate([{transform:'none',opacity:1},{transform:'translateY(-100%)',opacity:0}],k).onfinish=()=>o.remove();setTimeout(()=>o.remove(),500)}}
 const send=o=>window.ipc&&ipc.postMessage(JSON.stringify(o)),load=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},save=(k,v)=>localStorage[k]=JSON.stringify(v);
 const D={c:0,op:72,r:26,k:100,w:300,x:0,ly:true,we:true,se:false,ho:true,an:true,up:true,au:false,city:''},C=['16 16 20','18 32 64','52 28 92','12 66 52','104 24 40','74 78 88'];
 let S={...D,...load('ui2',{})},open=false,ring=null,busy=false,inside=false,tab='play',M=null,N=null,L=[],Lk=null,li=-1,shrink,hov,pin=0;
@@ -156,7 +156,7 @@ const mm=s=>s>=0&&isFinite(s)?`${s/60|0}:${String(s%60|0).padStart(2,0)}`:'0:00'
 let artNow=null;
 function draw(){M=cur();const k=M?M.title+'\n'+M.artist:'';if(k!==Lk){Lk=k;L=[];li=-1;lyrics(M,k)}
 const line=lyric();document.body.classList.toggle('play',!!M?.play);document.body.classList.toggle('idle',!M?.play);
-T('mt',M?M.title:t_('Nothing playing'));T('ma',M?(M.artist||t_('Unknown artist')):t_('Play a song or open a file'));slide('ml',line||'');slide('ct',M?((S.ly&&M.play&&line)||M.title+(M.artist?' · '+M.artist:'')):'MadNotch');
+T('mt',M?M.title:t_('Nothing playing'));T('ma',M?(M.artist||t_('Unknown artist')):t_('Play a song or open a file'));slide('ml',line||'');slide('ct',M?.play?((S.ly&&line)||M.title+(M.artist?' · '+M.artist:'')):'MadNotch');
 $('bar').querySelector('i').style.width=(M?.dur?M.pos/M.dur*100:0)+'%';T('t1',mm(M?.pos));T('t2',mm(M?.dur));
 $('pp').querySelector('path').setAttribute('d',M?.play?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 4.5v15l12.5-7.5z');
 const a=M?.art||'';if(a!==artNow){artNow=a;const u=a?`url("${a}")`:'';A('.art').forEach(e=>e.style.backgroundImage=u);}}
