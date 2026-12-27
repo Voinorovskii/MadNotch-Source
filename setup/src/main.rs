@@ -139,7 +139,7 @@ fn uninstall(dir: &Path, prog: Progress) -> std::io::Result<()> {
     Ok(())
 }
 
-const LANGS: [&str; 5] = ["en", "id", "fa", "tr", "az"];
+const LANGS: [&str; 6] = ["en", "id", "fa", "tr", "az", "ru"];
 
 fn language() -> &'static str {
     let (mut b, mut n) = ([0u16; 8], 16u32);

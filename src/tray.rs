@@ -14,8 +14,8 @@ pub const CUSTOMIZE: u32 = 3;
 pub const QUIT: u32 = 6;
 /// ID menu bahasa = LANG_BASE + indeks di LANGS.
 pub const LANG_BASE: u32 = 100;
-pub const LANGS: [&str; 5] = ["en", "id", "fa", "tr", "az"];
-const NAMES: [&str; 5] = ["English", "Bahasa Indonesia", "فارسی", "Türkçe", "Azərbaycanca"];
+pub const LANGS: [&str; 6] = ["en", "id", "fa", "tr", "az", "ru"];
+const NAMES: [&str; 6] = ["English", "Bahasa Indonesia", "فارسی", "Türkçe", "Azərbaycanca", "Русский"];
 
 pub static LANG: AtomicUsize = AtomicUsize::new(0);
 pub static HIDDEN: AtomicBool = AtomicBool::new(false);
@@ -49,24 +49,24 @@ fn send(id: u32) {
 
 unsafe fn menu(h: HWND) {
     let cur = LANG.load(Relaxed).min(LANGS.len() - 1);
-    // Urutan teks: en, id, fa, tr, az.
-    let t = |s: [&str; 5]| HSTRING::from(s[cur]);
+    // Urutan teks: en, id, fa, tr, az, ru.
+    let t = |s: [&str; 6]| HSTRING::from(s[cur]);
     let (Ok(m), Ok(lang)) = (CreatePopupMenu(), CreatePopupMenu()) else { return };
     let check = |on: bool| if on { MF_STRING | MF_CHECKED } else { MF_STRING };
     for (i, name) in NAMES.iter().enumerate() {
         let _ = AppendMenuW(lang, check(i == cur), LANG_BASE as usize + i, &HSTRING::from(*name));
     }
-    let _ = AppendMenuW(m, MF_STRING, OPEN as usize, &t(["Open panel", "Buka panel", "باز کردن پنل", "Paneli aç", "Paneli aç"]));
+    let _ = AppendMenuW(m, MF_STRING, OPEN as usize, &t(["Open panel", "Buka panel", "باز کردن پنل", "Paneli aç", "Paneli aç", "Открыть панель"]));
     let toggle = if HIDDEN.load(Relaxed) {
-        t(["Show notch", "Tampilkan notch", "نمایش ناچ", "Çentiği göster", "Çentiyi göstər"])
+        t(["Show notch", "Tampilkan notch", "نمایش ناچ", "Çentiği göster", "Çentiyi göstər", "Показать вырез"])
     } else {
-        t(["Hide notch", "Sembunyikan notch", "پنهان کردن ناچ", "Çentiği gizle", "Çentiyi gizlət"])
+        t(["Hide notch", "Sembunyikan notch", "پنهان کردن ناچ", "Çentiği gizle", "Çentiyi gizlət", "Скрыть вырез"])
     };
     let _ = AppendMenuW(m, MF_STRING, TOGGLE as usize, &toggle);
-    let _ = AppendMenuW(m, MF_STRING, CUSTOMIZE as usize, &t(["Customize", "Atur UI", "تنظیمات", "Ayarlar", "Ayarlar"]));
-    let _ = AppendMenuW(m, MF_POPUP, lang.0 as usize, &t(["Language", "Bahasa", "زبان", "Dil", "Dil"]));
+    let _ = AppendMenuW(m, MF_STRING, CUSTOMIZE as usize, &t(["Customize", "Atur UI", "تنظیمات", "Ayarlar", "Ayarlar", "Настройки"]));
+    let _ = AppendMenuW(m, MF_POPUP, lang.0 as usize, &t(["Language", "Bahasa", "زبان", "Dil", "Dil", "Язык"]));
     let _ = AppendMenuW(m, MF_SEPARATOR, 0, None);
-    let _ = AppendMenuW(m, MF_STRING, QUIT as usize, &t(["Quit MadNotch", "Matikan MadNotch", "خروج از MadNotch", "MadNotch'tan çık", "MadNotch-dan çıx"]));
+    let _ = AppendMenuW(m, MF_STRING, QUIT as usize, &t(["Quit MadNotch", "Matikan MadNotch", "خروج از MadNotch", "MadNotch'tan çık", "MadNotch-dan çıx", "Выйти из MadNotch"]));
     let mut p = POINT::default();
     let _ = GetCursorPos(&mut p);
     // Tanpa ini menu tidak menutup saat pengguna klik di luar.
